@@ -35,6 +35,11 @@ class DOCKS_EXPORT LayoutSaverInstantiator : public QObject, public LayoutSaver
     Q_OBJECT
     QML_NAMED_ELEMENT(LayoutSaver)
     Q_PROPERTY(QVector<QString> affinities READ affinities WRITE setAffinities NOTIFY affinitiesChanged)
+    /// When true, restoreFromFile() restores with RestoreOption_RelativeToMainWindow:
+    /// the main window's geometry/state is left untouched and the layout is scaled
+    /// relative to the current main-window size. Defaults to false (legacy behavior:
+    /// the saved main-window geometry is restored, resizing the window).
+    Q_PROPERTY(bool restoreRelativeToMainWindow READ restoreRelativeToMainWindow WRITE setRestoreRelativeToMainWindow NOTIFY restoreRelativeToMainWindowChanged)
 public:
     explicit LayoutSaverInstantiator(QObject *parent = nullptr);
     ~LayoutSaverInstantiator() override;
@@ -42,10 +47,17 @@ public:
     QVector<QString> affinities() const;
     void setAffinities(const QVector<QString> &);
 
+    bool restoreRelativeToMainWindow() const;
+    void setRestoreRelativeToMainWindow(bool);
+
     Q_INVOKABLE bool saveToFile(const QString &jsonFilename);
     Q_INVOKABLE bool restoreFromFile(const QString &jsonFilename);
 Q_SIGNALS:
     void affinitiesChanged();
+    void restoreRelativeToMainWindowChanged();
+
+private:
+    bool m_restoreRelativeToMainWindow = false;
 };
 
 }

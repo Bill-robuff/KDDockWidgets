@@ -69,6 +69,15 @@ public:
     void moveTabTo(int from, int to) override;
     Q_INVOKABLE void setCurrentIndex(int index) override;
 
+    /// QML-callable reorder: routes through the Core controller so both the
+    /// authoritative dock-widget order and the visual model are kept in sync.
+    Q_INVOKABLE void requestTabMove(int from, int to);
+
+    /// QML-callable detach. Hands the gesture to KDDW's DragController so the
+    /// tab at @p index becomes a floating window the user can dock elsewhere.
+    /// Returns true if the drag was started successfully.
+    Q_INVOKABLE bool startDraggingTab(int index);
+
     /// Closes the dock widget at the specified index
     /// Returns true on success
 
@@ -139,6 +148,11 @@ public:
     bool contains(Core::DockWidget *dw) const;
     int currentIndex() const;
     void setCurrentIndex(int index);
+
+    /// Move a dock widget from index `from` to index `to`, emitting the
+    /// QAbstractListModel move signals so QML views animate the change.
+    /// No-op for invalid or equal indices.
+    void moveDockWidget(int from, int to);
 
 protected:
     QHash<int, QByteArray> roleNames() const override;

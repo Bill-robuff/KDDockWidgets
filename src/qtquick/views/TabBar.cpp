@@ -206,9 +206,27 @@ QQuickItem *TabBar::tabAt(int index) const
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void TabBar::moveTabTo(int from, int to)
 {
-    Q_UNUSED(from);
-    Q_UNUSED(to);
-    // Not implemented yet
+    if (d->m_dockWidgetModel)
+        d->m_dockWidgetModel->moveDockWidget(from, to);
+}
+
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+void TabBar::requestTabMove(int from, int to)
+{
+    // Go through the Core controller — it reorders its own dock-widget vector
+    // AND calls back into our moveTabTo() above, which updates the QML model.
+    if (m_tabBar)
+        m_tabBar->moveTabTo(from, to);
+}
+
+bool TabBar::startDraggingTab(int index)
+{
+    if (!m_tabBar)
+        return false;
+    auto *dw = m_tabBar->dockWidgetAt(index);
+    if (!dw)
+        return false;
+    return dw->startDragging(/*singleTab=*/true);
 }
 
 bool TabBar::tabBarAutoHide() const
@@ -502,4 +520,24 @@ bool DockWidgetModel::insert(Core::DockWidget *dw, int index)
 
     Q_EMIT countChanged();
     return true;
+}
+
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+void DockWidgetModel::moveDockWidget(int from, int to)
+{
+    const int n = d->m_dockWidgets.size();
+    if (from == to || from < 0 || to < 0 || from >= n || to >= n)
+        return;
+
+    // QAbstractItemModel::beginMoveRows uses destination semantics where
+    // `destinationRow` is the index BEFORE the move and a forward move
+    // requires +1 (Qt docs).
+    const int destRow = (to > from) ? to + 1 : to;
+    if (!beginMoveRows(QModelIndex(), from, from, QModelIndex(), destRow))
+        return;
+
+    auto *dw = d->m_dockWidgets.takeAt(from);
+    d->m_dockWidgets.insert(to, dw);
+
+    endMoveRows();
 }

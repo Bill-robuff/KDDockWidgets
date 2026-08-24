@@ -30,7 +30,30 @@ bool LayoutSaverInstantiator::saveToFile(const QString &jsonFilename)
 
 bool LayoutSaverInstantiator::restoreFromFile(const QString &jsonFilename)
 {
+    if (m_restoreRelativeToMainWindow) {
+        // Base LayoutSaver only accepts restore options at construction, so run the
+        // restore through a stack saver carrying RestoreOption_RelativeToMainWindow.
+        // That sets SkipMainWindowGeometry, leaving the main window's size/state
+        // untouched (no un-maximize/resize on restore) and scaling the layout to the
+        // live window instead.
+        LayoutSaver saver(RestoreOption_RelativeToMainWindow);
+        saver.setAffinityNames(affinities());
+        return saver.restoreFromFile(jsonFilename);
+    }
     return LayoutSaver::restoreFromFile(jsonFilename);
+}
+
+bool LayoutSaverInstantiator::restoreRelativeToMainWindow() const
+{
+    return m_restoreRelativeToMainWindow;
+}
+
+void LayoutSaverInstantiator::setRestoreRelativeToMainWindow(bool relative)
+{
+    if (m_restoreRelativeToMainWindow == relative)
+        return;
+    m_restoreRelativeToMainWindow = relative;
+    Q_EMIT restoreRelativeToMainWindowChanged();
 }
 
 QVector<QString> LayoutSaverInstantiator::affinities() const
